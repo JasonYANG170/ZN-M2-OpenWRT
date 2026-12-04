@@ -60,9 +60,9 @@ jobs:
 
       - name: Build and verify images
         shell: bash
-        run: bash build.sh "$RUNNER_TEMP/zn-m2-build" "$RUNNER_TEMP/zn-m2-firmware" "$(nproc)" "$PROFILE"
+        run: bash build.sh "$RUNNER_TEMP/zn-m2-build" "$RUNNER_TEMP/zn-m2-firmware" "$(nproc)" "$FIRMWARE_PROFILE"
         env:
-          PROFILE: ${{ matrix.profile }}
+          FIRMWARE_PROFILE: ${{ matrix.profile }}
 
       - name: Upload firmware
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

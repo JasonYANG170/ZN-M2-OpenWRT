@@ -28,6 +28,8 @@ if [[ -f $output/BUILD_PROFILE && $(<"$output/BUILD_PROFILE") != "$profile" ]]; 
     echo "Use a separate output directory for the $profile profile." >&2
     exit 2
 fi
+# OpenWrt appends the exported PROFILE to its manifest and image metadata.
+unset PROFILE
 export LC_ALL=C.UTF-8
 export DOWNLOAD_MIRROR=${DOWNLOAD_MIRROR:-https://sources.openwrt.org}
 export CURL_OPTIONS=${CURL_OPTIONS:---speed-time 25 --speed-limit 512}
@@ -134,10 +136,18 @@ manifest=("$target"/*zn_m2.manifest)
 if [[ ${#manifest[@]} == 0 ]]; then
     manifest=("$target"/*qualcommax-ipq60xx.manifest)
 fi
-[[ ${#factory[@]} == 1 && ${#upgrade[@]} == 1 && ${#manifest[@]} == 1 ]]
+if [[ ${#factory[@]} != 1 || ${#upgrade[@]} != 1 || ${#manifest[@]} != 1 ]]; then
+    printf 'Expected one ZN M2 factory image, sysupgrade image and manifest in %s. Found %s, %s and %s.\n' \
+        "$target" "${#factory[@]}" "${#upgrade[@]}" "${#manifest[@]}" >&2
+    printf 'Target output: %s\n' "$target"/* >&2
+    exit 1
+fi
 roots=(build_dir/target-*/root-qualcommax)
-[[ ${#roots[@]} == 1 ]]
-rootfs=${roots[0]}
+if [[ ${#roots[@]} != 1 ]]; then
+    printf 'Expected one qualcommax root filesystem. Found %s.\n' "${#roots[@]}" >&2
+    exit 1
+fi
+rootfs="$source_dir/${roots[0]}"
 passwall_config=$workspace/logs/xray-reality-vision-test.json
 lua5.1 "$project/ci/verify-passwall.lua" "$rootfs/usr/lib/lua/luci/passwall/util_xray.lua" > "$passwall_config"
 qemu-aarch64-static -L "$rootfs" "$rootfs/usr/bin/xray" run -test -config "$passwall_config" 2>&1 |
