@@ -1,0 +1,29 @@
+diff --git a/target/linux/qualcommax/dts/ipq6000-m2.dts b/target/linux/qualcommax/dts/ipq6000-m2.dts
+--- a/target/linux/qualcommax/dts/ipq6000-m2.dts
++++ b/target/linux/qualcommax/dts/ipq6000-m2.dts
+@@ -56,8 +56,23 @@
+ 	};
+ };
+ 
++&nss0 {
++	status = "disabled";
++};
++
++&nss_region {
++	status = "disabled";
++};
++
++&soc {
++	nss-common {
++		status = "disabled";
++	};
++};
++
+ &wifi {
+ 	status = "okay";
+ 	qcom,ath11k-fw-memory-mode = <1>;
+ 	qcom,ath11k-calibration-variant = "ZN-M2";
+-};
+\ No newline at end of file
++	qcom,m3-dump-addr = <0x4ec00000>;
++};

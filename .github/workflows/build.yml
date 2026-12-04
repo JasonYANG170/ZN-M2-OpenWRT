@@ -1,0 +1,69 @@
+name: Build ZN M2 ImmortalWrt
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/build.yml'
+      - 'build.sh'
+      - 'sources.lock'
+      - 'config/**'
+      - 'patches/**'
+      - 'files/**'
+      - 'ci/**'
+  pull_request:
+    paths:
+      - '.github/workflows/build.yml'
+      - 'build.sh'
+      - 'sources.lock'
+      - 'config/**'
+      - 'patches/**'
+      - 'files/**'
+      - 'ci/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          xargs -r sudo apt-get install -y --no-install-recommends < ci/ubuntu-packages.txt
+
+      - name: Cache upstream downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/zn-m2-build/source/dl
+          key: zn-m2-dl-${{ runner.os }}-${{ hashFiles('sources.lock', 'config/zn_m2.config') }}
+          restore-keys: zn-m2-dl-${{ runner.os }}-
+
+      - name: Build and verify images
+        shell: bash
+        run: bash build.sh "$RUNNER_TEMP/zn-m2-build" "$RUNNER_TEMP/zn-m2-firmware"
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: immortalwrt-zn-m2-${{ github.sha }}
+          path: ${{ runner.temp }}/zn-m2-firmware
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: immortalwrt-zn-m2-build-logs
+          path: ${{ runner.temp }}/zn-m2-build/logs
+          if-no-files-found: ignore

@@ -1,0 +1,23 @@
+diff --git a/rules.mk b/rules.mk
+--- a/rules.mk
++++ b/rules.mk
+@@ -463,6 +463,6 @@
+ 	MAKEFLAGS="$(MAKE_JOBSERVER)" \
+ 	$(STAGING_DIR_HOST)/bin/ninja \
+ 		$(if $(findstring c,$(OPENWRT_VERBOSE)),-v) \
+-		$(if $(MAKE_JOBSERVER),,-j1)
++		$(if $(findstring fifo:,$(MAKE_JOBSERVER)),,-j1)
+ 
+ ifeq ($(CONFIG_IPV6),y)
+diff --git a/tools/cmake/Makefile b/tools/cmake/Makefile
+--- a/tools/cmake/Makefile
++++ b/tools/cmake/Makefile
+@@ -29,7 +29,7 @@
+ 
+ HOST_CONFIGURE_ARGS := \
+ 	--no-debugger \
+-	$(if $(MAKE_JOBSERVER),--parallel="$(MAKE_JOBSERVER)") \
++	$(if $(findstring fifo:,$(MAKE_JOBSERVER)),--parallel="$(MAKE_JOBSERVER)",--parallel=1) \
+ 	--prefix="$(STAGING_DIR_HOST)" \
+ 	--system-expat \
+ 	--system-liblzma \

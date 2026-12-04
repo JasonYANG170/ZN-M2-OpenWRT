@@ -1,0 +1,3 @@
+source https://github.com/VIKINGYFY/immortalwrt.git f9b0ce7650fdcc7f4793256a3ae43c1132e2bc49
+packages https://github.com/immortalwrt/packages.git 7a34fbb3596b47fd6d6438263f2d3d578c8f5c7c
+luci https://github.com/immortalwrt/luci.git 6839c87b4da0e8274ab6c0948e688c26447c1547
