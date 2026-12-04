@@ -11,6 +11,10 @@
 
 PassWall 节点可选择 Xray、VLESS、RAW（TCP）、REALITY 和 `xtls-rprx-vision`。SNI、公钥和 Short ID 填写节点提供的值。CI 用镜像内的 PassWall 生成测试配置，再用镜像内的 ARM64 Xray 运行配置检查。
 
+## 512 MiB 内存扩容
+
+已换装 ESMT `M15T4G16256A` 的 ZN M2 可参考 [512 MiB CDT 下载和更新说明](hardware/cdt/README.md)。实机已验证 U-Boot 识别 512 MiB，并运行带 NSS 和双频 Wi-Fi 的完整版。
+
 ## 本地构建
 
 在 Ubuntu 24.04 或 WSL2 上使用普通用户运行。WSL2 的源码、缓存和编译目录使用 Linux 文件系统。本机的虚拟磁盘存放在 `D:\ZN-M2-ImmortalWrt\wsl`。
