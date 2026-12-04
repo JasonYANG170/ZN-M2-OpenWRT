@@ -1,8 +1,15 @@
 # ZN-M2-OpenWRT
 
-面向兆能 ZN M2，目标为 `qualcommax/ipq60xx/zn_m2`。镜像包括 PassWall 和 Xray、Argon、SmartDNS、AdGuard Home 以及两套 DNS 服务的 LuCI 页面。源码基线和软件源提交见 `sources.lock`。
+面向兆能 ZN M2，目标为 `qualcommax/ipq60xx/zn_m2`。两个版本都包含 PassWall、Xray、Argon、SmartDNS、AdGuard Home 以及两套 DNS 服务的 LuCI 页面。源码和软件源版本见 `sources.lock`。
 
-本配置适用于本机的 96.5 MiB `rootfs` 分区。针对 256 MB 内存，构建使用软件路由和较小的 ath11k 缓冲区，保留有线驱动和原厂 ART 校准数据读取。管理地址默认是 `10.0.0.1`。Wi-Fi 能力以设备启动后实际识别并连接两个频段的结果为准。
+| 版本 | 构建配置 |
+| --- | --- |
+| 精简版 `lite` | 面向 256 MB 机型，使用软件路由和较小的 ath11k 缓冲区，保留高通有线驱动和原厂 ART 校准数据读取。 |
+| 完整版 `full` | 面向已扩容的机型，包含 NSS 固件、ECM 转发、ath11k 无线卸载和 EIP-197 加密驱动，以及 PPPoE、VLAN、网桥、链路聚合、组播、整形和隧道相关模块。当前源码未启用 NSS IPsec 卸载。 |
+
+两个版本都使用 96.5 MiB `rootfs` 布局，默认管理地址为 `10.0.0.1`。双频连接、NSS 卸载和吞吐量以对应硬件的实测结果为准。
+
+PassWall 节点可选择 Xray、VLESS、RAW（TCP）、REALITY 和 `xtls-rprx-vision`。SNI、公钥和 Short ID 填写节点提供的值。CI 用镜像内的 PassWall 生成测试配置，再用镜像内的 ARM64 Xray 运行配置检查。
 
 ## 本地构建
 
@@ -11,11 +18,12 @@
 ```bash
 sudo apt-get update
 xargs -r sudo apt-get install -y --no-install-recommends < ci/ubuntu-packages.txt
-bash build.sh "$HOME/zn-m2" /mnt/d/ZN-M2-ImmortalWrt/firmware 2
+bash build.sh "$HOME/zn-m2-lite" /mnt/d/ZN-M2-ImmortalWrt/firmware-lite 2 lite
+bash build.sh "$HOME/zn-m2-full" /mnt/d/ZN-M2-ImmortalWrt/firmware-full 2 full
 ```
 
-构建脚本生成 `factory.ubi`、`sysupgrade.bin`、软件包清单、展开后的 `.config`、源码锁和 `SHA256SUMS`。日志在构建目录内的 `logs/`。
+第四个参数默认是 `lite`。每版使用自己的构建和输出目录。产物包括 `factory.ubi`、`sysupgrade.bin`、软件包清单、展开后的 `.config`、`BUILD_PROFILE`、源码锁和 `SHA256SUMS`。日志位于构建目录的 `logs/`。
 
 ## GitHub Actions
 
-把本目录作为仓库根目录，使用 Actions 中的 **Build ZN M2 ImmortalWrt** 工作流。可以手动触发，也可以提交构建相关文件到 `main` 或 `master`。工作流调用本地使用的同一脚本并上传固件，失败时上传构建日志。设备刷写在本地完成。
+在 **Build ZN M2 ImmortalWrt** 工作流中手动选择 `lite`、`full` 或 `both`。构建相关提交会触发两个版本。产物名称带 `lite` 或 `full`，各自上传镜像和校验值，失败时上传对应版本的构建日志。设备刷写在本地完成。

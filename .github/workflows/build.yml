@@ -2,6 +2,12 @@ name: Build ZN M2 ImmortalWrt
 
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: Firmware profile
+        type: choice
+        options: [both, lite, full]
+        default: both
   push:
     branches: [main, master]
     paths:
@@ -27,6 +33,11 @@ permissions:
 
 jobs:
   build:
+    name: Build ${{ matrix.profile }} firmware
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(inputs.profile == 'lite' && '["lite"]' || inputs.profile == 'full' && '["full"]' || '["lite","full"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -44,17 +55,19 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/zn-m2-build/source/dl
-          key: zn-m2-dl-${{ runner.os }}-${{ hashFiles('sources.lock', 'config/zn_m2.config') }}
+          key: zn-m2-dl-${{ runner.os }}-${{ matrix.profile }}-${{ hashFiles('sources.lock', 'config/*.config') }}
           restore-keys: zn-m2-dl-${{ runner.os }}-
 
       - name: Build and verify images
         shell: bash
-        run: bash build.sh "$RUNNER_TEMP/zn-m2-build" "$RUNNER_TEMP/zn-m2-firmware"
+        run: bash build.sh "$RUNNER_TEMP/zn-m2-build" "$RUNNER_TEMP/zn-m2-firmware" "$(nproc)" "$PROFILE"
+        env:
+          PROFILE: ${{ matrix.profile }}
 
       - name: Upload firmware
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: immortalwrt-zn-m2-${{ github.sha }}
+          name: immortalwrt-zn-m2-${{ matrix.profile }}-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/zn-m2-firmware
           include-hidden-files: true
           if-no-files-found: error
@@ -64,6 +77,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: immortalwrt-zn-m2-build-logs
+          name: immortalwrt-zn-m2-${{ matrix.profile }}-build-logs-${{ github.run_attempt }}
           path: ${{ runner.temp }}/zn-m2-build/logs
           if-no-files-found: ignore
